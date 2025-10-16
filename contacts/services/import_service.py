@@ -58,10 +58,12 @@ class ImportService:
                     fields['PHONE'][0]["ID"] = existing_contact['PHONE'][0]["ID"] if existing_contact['PHONE'] else None
                     fields['EMAIL'][0]["ID"] = existing_contact['EMAIL'][0]["ID"] if existing_contact['PHONE'] else None
                     update_contacts.append(fields)
+                    seen.add(key)
                 else:
                     continue
             else:
                 new_contacts.append(fields)
+                seen.add(key)
 
         self.bx.run_lists_as_batch_with_company_linking(
             new_companies_from_contacts=new_companies,
