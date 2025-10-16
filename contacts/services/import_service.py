@@ -1,5 +1,4 @@
-from pprint import pprint
-from typing import BinaryIO, Iterable
+from typing import BinaryIO, Iterable, Literal
 
 from contacts.services.bitrix import BitrixClient
 from contacts.services.dto import ContactDTO
@@ -18,7 +17,7 @@ class ImportService:
 
     def run_import(
             self,
-            file_format: str,
+            file_format: Literal['csv', 'xlsx'],
             stream: BinaryIO,
             has_header: bool = True,
     ) -> None:
