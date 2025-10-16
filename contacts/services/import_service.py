@@ -1,3 +1,4 @@
+from pprint import pprint
 from typing import BinaryIO, Iterable
 
 from contacts.services.bitrix import BitrixClient
@@ -36,7 +37,8 @@ class ImportService:
         new_contacts = []
         update_contacts = []
         new_companies = []
-        seen: set[str] = set()
+        seen = set()
+        companies_seen = set()
 
         for contact in contacts:
             key = _contact_key(contact.first_name, contact.last_name)
@@ -46,7 +48,10 @@ class ImportService:
             fields = map_to_bitrix_fields(contact, company_id)
 
             if not company_id:
-                new_companies.append(contact.company_name)
+                cname_norm = contact.company_name.strip().lower()
+                if cname_norm not in companies_seen:
+                    new_companies.append(contact.company_name)
+                    companies_seen.add(cname_norm)
 
             existing_contact = self.bx.get_contact_from_all(contact.first_name, contact.last_name)
 
@@ -64,7 +69,6 @@ class ImportService:
             else:
                 new_contacts.append(fields)
                 seen.add(key)
-
         self.bx.run_lists_as_batch_with_company_linking(
             new_companies_from_contacts=new_companies,
             new_contacts=new_contacts,
