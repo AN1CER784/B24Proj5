@@ -27,16 +27,29 @@ class ImportService:
             stream=stream,
             has_header=has_header,
         )
+
+        def _contact_key(first_name: str | None, last_name: str | None) -> str:
+            fn = (first_name or "").strip().lower()
+            ln = (last_name or "").strip().lower()
+            return f"{fn}|{ln}"
+
         new_contacts = []
         update_contacts = []
         new_companies = []
+        seen: set[str] = set()
+
         for contact in contacts:
+            key = _contact_key(contact.first_name, contact.last_name)
+            if key in seen:
+                continue
             company_id = self.bx.get_company_id(contact.company_name)
+            fields = map_to_bitrix_fields(contact, company_id)
+
             if not company_id:
                 new_companies.append(contact.company_name)
 
             existing_contact = self.bx.get_contact_from_all(contact.first_name, contact.last_name)
-            fields = map_to_bitrix_fields(contact, company_id)
+
             if existing_contact:
                 existing_contact_dto = map_to_dto(existing_contact)
                 if self.has_differences(existing_contact_dto, contact):
