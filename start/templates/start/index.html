@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Добро пожаловать{% endblock %}
+
+{% block content %}
+<section class="py-5 text-center">
+  <div class="container">
+    <span class="badge badge-soft mb-3">Импорт/Экспорт контактов</span>
+    <h1 class="display-6 fw-semibold mb-3">Локальное приложение для работы с контактами</h1>
+
+    <div class="d-flex flex-wrap justify-content-center gap-2">
+      <a href="{% url 'contacts:upload' %}" class="btn btn-outline-success btn-lg">
+        <i class="bi bi-upload me-1"></i> Импортировать
+      </a>
+      <a href="{% url 'contacts:export' %}" class="btn btn-outline-success btn-lg">
+        <i class="bi bi-download me-1"></i> Экспортировать
+      </a>
+    </div>
+  </div>
+</section>
+
+
+{% endblock %}

@@ -1,0 +1,66 @@
+from typing import BinaryIO, Iterable
+
+from contacts.services.bitrix import BitrixClient
+from contacts.services.dto import ContactDTO
+from contacts.services.fields_mapping import map_to_bitrix_fields, map_to_dto
+from contacts.services.parsers.parser_factory import parse_contacts
+
+
+class ImportService:
+    """
+    Сервис импорта: делегирует сбор данных конкретному парсеру,
+    строим данные для создания объектов в Bitrix, передаем их в сервис Bitrix для создания.
+    """
+
+    def __init__(self, bx: BitrixClient):
+        self.bx = bx
+
+    def run_import(
+            self,
+            file_format: str,
+            stream: BinaryIO,
+            has_header: bool = True,
+    ) -> None:
+
+        contacts: Iterable[ContactDTO] = parse_contacts(
+            file_format=file_format,
+            stream=stream,
+            has_header=has_header,
+        )
+        new_contacts = []
+        update_contacts = []
+        new_companies = []
+        for contact in contacts:
+            company_id = self.bx.get_company_id(contact.company_name)
+            if not company_id:
+                new_companies.append(contact.company_name)
+
+            existing_contact = self.bx.get_contact_from_all(contact.first_name, contact.last_name)
+            fields = map_to_bitrix_fields(contact, company_id)
+            if existing_contact:
+                existing_contact_dto = map_to_dto(existing_contact)
+                if self.has_differences(existing_contact_dto, contact):
+                    fields['ID'] = existing_contact_dto.id
+                    # Проставляем явно id телефона и эмейла, которые будем менять (для их обновления)
+                    fields['PHONE'][0]["ID"] = existing_contact['PHONE'][0]["ID"] if existing_contact['PHONE'] else None
+                    fields['EMAIL'][0]["ID"] = existing_contact['EMAIL'][0]["ID"] if existing_contact['PHONE'] else None
+                    update_contacts.append(fields)
+                else:
+                    continue
+            else:
+                new_contacts.append(fields)
+
+        self.bx.run_lists_as_batch_with_company_linking(
+            new_companies_from_contacts=new_companies,
+            new_contacts=new_contacts,
+            update_contacts=update_contacts,
+        )
+
+    @staticmethod
+    def has_differences(existing_contact: ContactDTO, update_contact: ContactDTO) -> bool:
+        """Определяем присутствие изменений в новом поступившем контакте"""
+        for key, value in update_contact.__dict__.items():
+            existing_value = getattr(existing_contact, key)
+            if value is not None and value != existing_value:
+                return True
+        return False

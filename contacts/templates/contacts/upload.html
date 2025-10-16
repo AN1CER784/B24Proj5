@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block title %}Импорт контактов{% endblock %}
+
+
+
+{% block content %}
+	<div class="row justify-content-center">
+		<div class="col-xl-8 col-lg-9">
+			<div class="card shadow-soft h-100">
+				<div class="card-body p-4">
+					<h1 class="h4 mb-3"><i class="bi bi-upload me-2"></i>Импорт из CSV / XLSX</h1>
+					<p class="text-muted">Выберите файл с колонками <span class="badge badge-soft">имя</span>, <span
+							class="badge badge-soft">фамилия</span>, <span
+							class="badge badge-soft">номер телефона</span>, <span class="badge badge-soft">почта</span>,
+						<span class="badge badge-soft">компания</span>. Компании будут сматчены по названию.</p>
+
+
+					<form method="post" action="{% url 'contacts:upload' %}" enctype="multipart/form-data"
+					      class="needs-validation">
+						{% csrf_token %}
+
+						<div class="mb-3">
+							<label class="form-label" for="{{ form.file_format.id_for_label }}">Формат файла</label>
+							{{ form.file_format }}
+						</div>
+
+						<div class="mb-3">
+							{{ form.file }}
+							{% if form.file.errors %}
+							{{ form.file.errors }}{% endif %}
+						</div>
+
+						<div class="form-check form-switch my-3">
+							<input class="form-check-input" type="checkbox" id="hasHeader" name="has_header"
+							       checked>
+							<label class="form-check-label" for="hasHeader">Первая строка — заголовки</label>
+						</div>
+
+
+						<div class="d-flex gap-2">
+							<button class="btn btn-gradient text-white" type="submit"><i
+									class="bi bi-cloud-arrow-up me-1"></i>Загрузить и импортировать
+							</button>
+						</div>
+					</form>
+				</div>
+				{% if success %}
+					<div class="p-4 mb-2 text-success">
+						<p>Импорт успешно завершен</p>
+					</div>
+				{% endif %}
+			</div>
+		</div>
+	</div>
+
+
+{% endblock %}
+
+{% block extra_js %}
+	<script>
+       (function () {
+    const fmt = document.getElementById("{{ form.file_format.id_for_label }}") || document.getElementById("id_file_format");
+    const file = document.getElementById("{{ form.file.id_for_label }}") || document.getElementById("id_file");
+
+
+    function apply() {
+      const v = (fmt.value || "csv").toLowerCase();
+      file.accept = v === "xlsx" ? ".xlsx" : ".csv";
+    }
+    apply();
+    fmt.addEventListener("change", apply);
+  })();
+</script>
+{% endblock %}
